@@ -1,19 +1,37 @@
 {
   "name": "postumbuh",
   "private": true,
-  "version": "0.5.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "predev": "node scripts/init-env.js && node scripts/ensure-auth.js",
+    "dev": "node scripts/dev.js",
+    "server": "node server/index.js",
+    "client": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "prestart": "node scripts/init-env.js && node scripts/ensure-auth.js",
+    "start": "vite build && node server/index.js",
+    "predb:setup": "node scripts/init-env.js && node scripts/ensure-auth.js",
+    "db:setup": "node server/setup.js",
+    "predb:reset": "node scripts/init-env.js && node scripts/ensure-auth.js",
+    "db:reset": "node server/setup.js --reset",
+    "test": "node --test tests/api.test.js && vitest run",
+    "test:api": "node --test tests/api.test.js",
+    "test:ui": "vitest run",
+    "pretest": "node scripts/ensure-auth.js"
   },
   "dependencies": {
+    "express": "^4.21.1",
+    "pg": "^8.13.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/react": "^16.0.1",
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11"
+    "jsdom": "^25.0.1",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.5"
   }
 }

@@ -34,8 +34,8 @@ function Catat() {
         const w = anomaly(c, prev, m, kg, parseFloat(f.cm));
         if (w.length) { setWarn(w); return; }
       }
-      await api.post("/records", { childId: c.id, date: f.date, kg: f.kg, cm: f.cm, hadir: f.hadir, imun: f.imun, vitA: f.vitA });
-      setMsg({ ok: `Tersimpan: ${c.name} (${short(f.date)}).` }); setC(null); setF(blank); setWarn([]);
+      const r = await api.post("/records", { childId: c.id, date: f.date, kg: f.kg, cm: f.cm, hadir: f.hadir, imun: f.imun, vitA: f.vitA });
+      setMsg({ ok: `${r.updated ? "Data tanggal itu diperbarui" : "Tersimpan di database"}: ${c.name} (${short(f.date)}).` }); setC(null); setF(blank); setWarn([]);
     } catch (e) { setMsg({ err: e.message }); } finally { setBusy(false); }
   };
   return (<>
@@ -82,7 +82,7 @@ function Rekap() {
     const h = ["Nama", "JK", "Umur (bln)", "Tanggal", "BB (kg)", "TB (cm)", "Status BB/U", "Imunisasi", "Vitamin A", "Ibu"];
     const b = rows.map((r) => [r.child.name, r.child.sex, ageMonths(r.child.dob, r.date), r.date, r.kg ?? "", r.cm ?? "", lab(r), r.imun.join(" + "), r.vitA ? "Ya" : "Tidak", r.child.mother]);
     const t = [h, ...b].map((x) => x.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + t], { type: "text/csv" })); a.download = `rekap-posyandu-${mo}.csv`; a.click();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + t], { type: "text/csv" })); a.download = `rekap-postumbuh-${mo}.csv`; a.click();
   };
   return (<>
     <h2>Rekap Bulanan</h2><p className="sub">Disusun otomatis dari data yang sudah dicatat (pengukuran terakhir tiap anak pada bulan itu).</p>
@@ -136,8 +136,6 @@ function Akun({ user, setUser }) {
         <td>{!r.userId ? "Belum punya akun" : r.mustChange ? "Password awal" : "Aktif"}</td>
         <td>{r.userId ? <button className="btn out sm" onClick={() => reset(r)}>Reset password</button> : <button className="btn sm" onClick={() => mk(r)}>Buat akun</button>}</td></tr>)}</tbody></table></div>
     <div className="mt"><h3>Akun saya (kader): {user.name}</h3><Password /></div>
-    <div className="card mt" style={{ maxWidth: 420 }}><h3 style={{ marginTop: 0 }}>Data demo</h3><p className="small">Semua perubahan tersimpan di browser ini. Kembalikan ke data dummy awal bila perlu.</p>
-      <button className="btn out sm" onClick={() => confirm("Kembalikan semua data ke data dummy awal?") && run(() => api.post("/reset", {}), () => "Data demo dikembalikan ke awal.")}>Reset data demo</button></div>
   </>);
 }
 

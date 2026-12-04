@@ -11,7 +11,6 @@ export default function Dashboard({ pos, user, setUser }) {
   if (!data) return <p className="sub" style={{ padding: 40 }}>Memuat…</p>;
   const { mother, children } = data, c = children[sel] || children[0];
   const pw = <details open={user.mustChange} className="mt"><summary style={{ cursor: "pointer", fontWeight: 600 }}>Ganti password</summary>
-    {user.mustChange && <p className="note">Anda masih memakai password awal dari kader. Silakan ganti dengan password baru.</p>}
     <Password onDone={() => setUser({ ...user, mustChange: false })} /></details>;
   const head = <div className="head"><h2>Dashboard Ibu</h2><p className="sub">Selamat datang kembali, Bu {mother.name.split(" ")[0]}.</p></div>;
   if (!c) return <>{head}<p>Belum ada data anak yang terdaftar. Hubungi kader.</p>{pw}</>;
@@ -22,7 +21,7 @@ export default function Dashboard({ pos, user, setUser }) {
   const six = recs.slice(-6), mx = Math.max(...six.map((r) => r.kg), 1);
   return (<>
     {head}
-    {user.mustChange && <div className="note" style={{ marginBottom: 16 }}>🔐 Password Anda masih password awal. <a href="#/dashboard" onClick={() => document.querySelector("details")?.scrollIntoView({ behavior: "smooth" })}>Ganti sekarang</a> (di bagian bawah halaman).</div>}
+    {user.mustChange && <div className="note" style={{ marginBottom: 16 }}>🔐 Password Anda masih password awal. Ganti di bagian "Ganti password" di bawah halaman.</div>}
     {nx && d <= 1 && <div className="note" style={{ marginBottom: 16 }}>🔔 Pengingat: {pos.name} {d === 0 ? "HARI INI" : "BESOK"}, {nx.time} WIB di {nx.place}.{nx.note ? ` Info: ${nx.note}` : ""}</div>}
     {children.length > 1 && <div className="tabs" style={{ marginTop: 0 }}>{children.map((k, i) => <button key={k.id} className={"tab" + (k === c ? " on" : "")} onClick={() => { setSel(i); setPop(false); }}>{k.name}</button>)}</div>}
     <div className="dash">

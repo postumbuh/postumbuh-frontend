@@ -1,4 +1,4 @@
-import { home, BRAND } from "./util.js";
+import { home } from "./util.js";
 const F = [["Tumbuh Kembang Anak", "Grafik berat badan setiap bulan, lengkap dengan status dan penjelasan bahasa sehari-hari."], ["Jadwal dan Pengingat", "Jadwal posyandu terdekat tampil besar, dengan pengingat sebelum hari-H."], ["Catat dan Rekap Kader", "Kader mencatat sekali, umur dihitung otomatis, rekap bulanan tersusun sendiri."]];
 const C = [["1. Daftar", "Kader mendaftarkan anak dan nomor HP ibu."], ["2. Datang ke Posyandu", "Kader mencatat hasil penimbangan dan pemeriksaan."], ["3. Pantau", "Ibu melihat perkembangan langsung dari dashboard."]];
 export default function Beranda({ pos, user }) {
@@ -6,9 +6,9 @@ export default function Beranda({ pos, user }) {
   return (<>
     <div className="hero">
       <div>
-        <p className="small" style={{ marginBottom: 8 }}>{BRAND} · {pos.name} · {pos.location}</p>
-        <h1>Pantau kesehatan ibu dan anak, dalam satu tempat.</h1>
-        <p>Catat tumbuh kembang si kecil, imunisasi, dan jadwal posyandu terdekat. Tidak ada lagi buku KIA yang tertinggal.</p>
+        <p className="small" style={{ marginBottom: 8 }}>PosTumbuh · {pos.name} · {pos.location}</p>
+        <h1>Pantau tumbuh kembang si kecil, dalam satu tempat.</h1>
+        <p>PosTumbuh membantu kader mencatat penimbangan dengan cepat, dan ibu melihat tumbuh kembang anak, imunisasi, serta jadwal posyandu terdekat.</p>
         <a className="btn" href={to}>{label}</a>
         <a className="btn out" href="#/jadwal" style={{ marginLeft: 10 }}>Lihat Jadwal</a>
       </div>
