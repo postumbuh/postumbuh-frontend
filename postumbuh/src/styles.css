@@ -1,12 +1,20 @@
 :root {
-  --bg: #fbf7ec;
+  /* Palet kalem turunan logo Figma (pink #f8386b, teal #43a5b6, hijau #2b9248): saturasi diturunkan agar nyaman
+     untuk semua umur; semua pasangan teks/latar lolos kontras WCAG AA (>= 4.5:1). Pink hanya untuk aksen kecil. */
+  --bg: #faf8f3;
   --card: #ffffff;
-  --g: #2f7d4f;
-  --g-d: #215c39;
-  --g-l: #e3f1e7;
-  --tx: #24332a;
-  --mut: #6b7a70;
-  --bd: #e4ddc8;
+  --g: #2f6f5e;
+  --g-d: #24584a;
+  --g-l: #e8f1ed;
+  --pink: #e57a98;
+  --pink-d: #b83a62;
+  --pink-l: #fbedf1;
+  --teal: #7fb8c2;
+  --teal-d: #2f6b76;
+  --teal-l: #e9f3f5;
+  --tx: #263029;
+  --mut: #56615a;
+  --bd: #e5e0d5;
   --warn: #c9822b;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -14,7 +22,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #f6f1e3;
+    --bg: #faf8f3;
   }
 }
 * {
@@ -29,7 +37,12 @@ body {
   background: var(--bg);
   color: var(--tx);
   font-family: "Segoe UI", system-ui, Arial, sans-serif;
-  line-height: 1.55;
+  font-size: 16px;
+  line-height: 1.6;
+}
+:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
 }
 .wrap {
   max-width: 1100px;
@@ -50,9 +63,29 @@ nav .wrap {
   height: 64px;
 }
 .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 700;
-  color: var(--g);
-  font-size: 20px;
+  color: var(--pink-d);
+  font-size: 21px;
+  line-height: 1.1;
+}
+.logo img {
+  height: 40px;
+}
+.logo small {
+  display: block;
+  color: var(--teal-d);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.illus {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  object-fit: cover;
 }
 nav a {
   color: var(--tx);
@@ -64,18 +97,20 @@ nav a {
 }
 nav a.on,
 nav a:hover {
-  color: var(--g);
-  border-color: var(--g);
+  color: var(--pink-d);
+  border-color: var(--pink);
 }
 .btn {
   display: inline-block;
   background: var(--g);
   color: #fff !important;
   padding: 11px 22px;
-  border-radius: 8px;
+  min-height: 44px; /* target sentuh nyaman untuk jari / lansia */
+  border-radius: 10px;
   text-decoration: none;
   border: 0;
-  font-size: 15px;
+  font-size: 16px;
+  font-family: inherit;
   cursor: pointer;
 }
 .btn:hover {
@@ -126,8 +161,12 @@ nav a.btn {
   font-size: 17px;
   margin-bottom: 28px;
 }
-.hero .img {
+.hero .illus {
   height: 340px;
+}
+.card .illus {
+  aspect-ratio: 4 / 3;
+  margin-bottom: 6px;
 }
 h2 {
   font-size: 28px;
@@ -204,13 +243,15 @@ footer {
   margin: 18px 0;
 }
 .tab {
-  padding: 8px 18px;
+  padding: 9px 18px;
   border-radius: 20px;
   border: 1px solid var(--bd);
   background: var(--card);
   cursor: pointer;
-  font-size: 14px;
+  font-size: 15px;
+  font-family: inherit;
   color: var(--tx);
+  white-space: nowrap;
 }
 .tab.on {
   background: var(--g);
@@ -229,7 +270,7 @@ th,
 td {
   padding: 13px 16px;
   text-align: left;
-  font-size: 14.5px;
+  font-size: 15px;
   border-bottom: 1px solid var(--bd);
 }
 th {
@@ -257,7 +298,8 @@ tr:last-child td {
   margin-bottom: 24px;
 }
 .next .big {
-  background: var(--g);
+  background: var(--teal-d);
+  min-width: 0;
   color: #fff;
   border-radius: 12px;
   padding: 24px;
@@ -278,7 +320,7 @@ tr:last-child td {
 .prof {
   text-align: center;
 }
-.prof .img {
+.prof .illus {
   height: 140px;
   width: 140px;
   border-radius: 50%;
@@ -392,5 +434,59 @@ tr:last-child td {
 .tag{display:inline-block;padding:4px 12px;border-radius:14px;font-size:13px;font-weight:600;border:0;font-family:inherit}.tag.green{background:var(--g-l);color:var(--g-d)}.tag.orange{background:#fbe3c8;color:#8a4a0a}.tag.red{background:#f8d2d0;color:#a1231c}.tag.yellow{background:#fbeccd;color:#6f4a10}
 .note.err{background:#f8d2d0;color:#7a1914}.note.ok{background:var(--g-l);color:var(--g-d)}.past td{opacity:.5}.mt{margin-top:20px}.scroll{overflow-x:auto}.chips{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0 12px}.chips .chk{border:0;padding:2px 0}
 .chk input{flex:none}.small{font-size:13px;color:var(--mut)}
-@media (max-width:800px){.hero,.grid3,.dash,.next,.two{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.hero{padding:32px 0}.hero h1{font-size:32px}nav .wrap{height:auto;flex-wrap:wrap;padding:10px 24px;gap:6px}nav a{margin-left:0;margin-right:14px}nav a.btn{margin-left:0}}
+.pos{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:center;margin-bottom:16px}.pos h3{margin-top:0}.pos .illus{aspect-ratio:4/3}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media (max-width:800px){.pos{grid-template-columns:1fr}.pos .illus{display:none}}
+a{color:var(--teal-d)}.btns>input{flex:1 1 220px;min-width:0}
+.btn.sm{min-height:36px;padding:7px 14px;font-size:14px}.small{font-size:14px}.form label{font-size:15px}
+.form input:not([type=checkbox]),.form select{min-height:44px}
+/* Login: ilustrasi + kartu form */
+.auth{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:40px 0}
+.auth .illus{aspect-ratio:4/3}.auth .card{max-width:440px;width:100%}
+.auth .brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}.auth .brand img{height:52px}
+/* Dashboard ibu */
+.prof .illus{border:4px solid var(--teal-l)}
+.status-say{background:var(--teal-l);color:var(--tx);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:15px}
+.remind{background:var(--pink-l);border-left:4px solid var(--pink);color:var(--tx);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+
+/* ---------- Tablet (<= 1024px) ---------- */
+@media (max-width:1024px){
+  .wrap{padding:0 20px}
+  .dash{grid-template-columns:240px 1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .hero{gap:28px}.hero h1{font-size:36px}
+  .next{grid-template-columns:1fr 220px}
+  .auth{gap:28px}
+}
+/* ---------- HP besar / tablet potret (<= 800px) ---------- */
+@media (max-width:800px){
+  .hero,.grid3,.dash,.next,.two,.auth{grid-template-columns:1fr}
+  .hero{padding:28px 0}.hero h1{font-size:30px}.hero .illus{height:auto;aspect-ratio:4/3}
+  .next .illus{display:none}
+  .auth{padding:20px 0}.auth .illus{display:none}.auth .card{max-width:none}
+  .prof .illus{width:96px;height:96px}
+  nav .wrap{height:auto;flex-wrap:wrap;padding:10px 20px;gap:4px}
+  nav .wrap>div:last-child{display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:6px 14px;padding-bottom:4px}
+  nav a{margin:0;white-space:nowrap}nav a.btn{margin:0;padding:8px 16px;min-height:40px}
+  .tabs{overflow-x:auto;padding-bottom:4px}
+  .head{padding:24px 0 4px}h2{font-size:24px}
+}
+/* ---------- HP (<= 640px): tabel jadi kartu, label kolom dari data-label ---------- */
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  .stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:12px}.stat b{font-size:20px}
+  .card{padding:16px}
+  .cols2{grid-template-columns:1fr}.cols2 .cols2{grid-template-columns:1fr 1fr}
+  table.resp,table.resp tbody,table.resp tr,table.resp td{display:block;width:100%}
+  table.resp{border:0;background:transparent}
+  table.resp thead{display:none}
+  table.resp tr{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:6px 14px;margin-bottom:10px}
+  table.resp td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px dashed var(--bd);text-align:right}
+  table.resp tr td:last-child{border-bottom:0}
+  table.resp td::before{content:attr(data-label);color:var(--mut);font-size:14px;text-align:left}
+  table.resp td:first-child{font-weight:600;font-size:16px}
+  table.resp td:empty{display:none}
+  .btns>.btn{flex:1 1 auto;text-align:center}
+  .row{flex-wrap:wrap;gap:2px 12px}.row>:last-child{margin-left:auto;text-align:right}
+}
 @media print{nav,footer,.noprint{display:none!important}}

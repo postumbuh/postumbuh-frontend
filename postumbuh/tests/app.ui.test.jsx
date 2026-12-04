@@ -1,99 +1,147 @@
-// Tes UI: render <App/> (jsdom) terhadap server + PostgreSQL sungguhan (lihat tests/ui.global.js)
+// Tes UI: render <App/> (jsdom) dengan backend tiruan yang meniru bentuk respons postumbuh-backend
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import App from "../src/App.jsx";
 
-const API = "http://127.0.0.1:3199";
-let jar = "";
-const realFetch = globalThis.fetch;
-globalThis.fetch = async (url, init = {}) => {   // meniru browser: URL relatif + cookie
-  const r = await realFetch(API + url, { ...init, headers: { ...(init.headers || {}), ...(jar ? { cookie: jar } : {}) } });
-  for (const c of r.headers.getSetCookie?.() ?? []) { const kv = c.split(";")[0]; jar = kv.endsWith("=") ? "" : kv; }
-  return r;
+const iso = (off) => { const d = new Date(); d.setDate(d.getDate() + off); return d.toISOString().slice(0, 10); };
+const USERS = {
+  admin: { pw: "password123", user: { id_akun: 1, username: "admin", peran: "admin", id_petugas: 1, nama: "Siti Rahmawati", jabatan: "admin" } },
+  "3275010101900001": { pw: "ibu12345", user: { id_akun: 9, username: "3275010101900001", peran: "ibu", id_petugas: null, nama: "3275010101900001", jabatan: null } },
+};
+const JADWAL = [{ id_jadwal: 1, nama_kegiatan: "Posyandu Balita", tanggal: iso(0), jam_mulai: "08:00:00", jam_selesai: "11:00:00", lokasi: "Balai RW 05", keterangan: null }];
+const ANAK = { id_anak: 1, id_ibu: 1, nama: "Aisyah Putri", jenis_kelamin: "P", tanggal_lahir: iso(-500), berat_lahir: "3.10", nama_ibu: "Sari Wulandari", usia_bulan: 16 };
+let calls = [], existing = false;
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+globalThis.fetch = async (url, init = {}) => {
+  const method = init.method || "GET", body = init.body ? JSON.parse(init.body) : null;
+  const auth = init.headers?.Authorization;
+  const p = url.replace(/^\/api/, "");
+  calls.push({ method, p, body });
+  if (p === "/auth/login") {
+    const u = USERS[body.username];
+    return u && u.pw === body.password ? json(200, { status: "success", token: "tok-" + body.username, user: u.user }) : json(401, { status: "error", message: "Username atau kata sandi salah" });
+  }
+  if (!auth) return json(401, { status: "error", message: "Token tidak ditemukan" });
+  const who = USERS[auth.replace("Bearer tok-", "")]?.user;
+  if (p === "/auth/me") return json(200, { status: "success", data: who });
+  if (p === "/jadwal/1/kehadiran") return json(200, { status: "success", ringkasan: { total: 1, hadir: +existing, tidak_hadir: +!existing }, data: [{ id_anak: 1, nama: ANAK.nama, nama_ibu: ANAK.nama_ibu, hadir: existing, berat_badan: null, tinggi_badan: null, status_gizi: null }] });
+  if (p === "/balita/1") return json(200, { status: "success", data: ANAK });
+  if (p.startsWith("/jadwal")) return json(200, { status: "success", data: JADWAL });
+  if (p === "/imunisasi") return json(200, { status: "success", data: [{ id_imunisasi: 1, nama_imunisasi: "BCG", keterangan: null }] });
+  if (p.startsWith("/balita?")) return json(200, { status: "success", page: 1, limit: 20, total: 1, data: [ANAK] });
+  if (p === "/balita/1/riwayat") return json(200, { status: "success", data: { penimbangan: [{ tanggal: iso(-30), berat_badan: "9.20", tinggi_badan: "78.0", lingkar_kepala: null, status_gizi: "baik", catatan: null }], imunisasi: [] } });
+  if (p === "/pemeriksaan-anak" && method === "POST") return existing ? json(409, { status: "error", message: "Data sudah ada (duplikat)" }) : json(201, { status: "success", usia_bulan: 16, data: { id_periksa: 5, status_gizi: "baik" } });
+  if (p.startsWith("/pemeriksaan-anak?")) return json(200, { status: "success", data: [{ id_periksa: 5 }] });
+  if (p === "/pemeriksaan-anak/5" && method === "PUT") return json(200, { status: "success", usia_bulan: 16, data: { id_periksa: 5, status_gizi: "baik" } });
+  if (p.startsWith("/ibu?")) return json(200, { status: "success", page: 1, limit: 100, data: [{ id_ibu: 1, nik: "3275010101900001", nama: "Sari Wulandari", no_hp: "081234567890", status_kehamilan: "hamil", hpl: null }] });
+  if (p === "/pemeriksaan-ibu" && method === "POST") return json(201, { status: "success", data: { id_periksa: 1 } });
+  if (p === "/ibu/saya") return who.peran === "ibu"
+    ? json(200, { status: "success", data: { ibu: { id_ibu: 1, nik: "3275010101900001", nama: "Sari Wulandari", no_hp: "081234567890", status_kehamilan: "tidak_hamil", hpl: null }, anak: [{ ...ANAK, tanggal_timbang: iso(-30), berat_badan: "9.20", tinggi_badan: "78.0", status_gizi: "baik" }, { ...ANAK, id_anak: 2, nama: "Raka Pratama", jenis_kelamin: "L", tanggal_timbang: null, berat_badan: null, tinggi_badan: null, status_gizi: null }], pemeriksaan_ibu_terakhir: [], jadwal_mendatang: JADWAL } })
+    : json(403, { status: "error", message: "Akses ditolak untuk peran ini" });
+  return json(404, { status: "error", message: "Endpoint tidak ditemukan" });
 };
 window.scrollTo = () => {};
-beforeEach(() => { jar = ""; localStorage.clear(); location.hash = "#/"; });
+beforeEach(() => { calls = []; existing = false; localStorage.clear(); location.hash = "#/"; });
 afterEach(() => cleanup());
 const T = { timeout: 8000 };
 const find = (t, o) => screen.findByText(t, o, T);
+const portal = () => screen.findByRole("heading", { name: "Kehadiran" }, T);
 
-async function login(phone, pw) {
+async function login(u, pw) {
   location.hash = "#/login";
-  fireEvent.change(await screen.findByLabelText("Nomor HP", {}, T), { target: { value: phone } });
+  fireEvent.change(await screen.findByLabelText("Username / NIK", {}, T), { target: { value: u } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: pw } });
   fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
 }
+async function catat(kg) {
+  fireEvent.change(screen.getByPlaceholderText("Cari nama anak…"), { target: { value: "aisyah" } });
+  await find("Aisyah Putri");
+  fireEvent.click(await screen.findByRole("button", { name: /data ukur/ }, T));
+  fireEvent.change(await screen.findByLabelText("Berat badan (kg)", {}, T), { target: { value: kg } });
+  fireEvent.change(screen.getByLabelText("Tinggi/panjang (cm)"), { target: { value: "79" } });
+  fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
+}
 
 describe("PosTumbuh UI", () => {
-  it("tamu melihat Beranda dengan tombol Masuk, tanpa menu kader", async () => {
+  it("tamu melihat Beranda dengan tombol Masuk, tanpa menu petugas", async () => {
     render(<App />);
     await find(/Pantau tumbuh kembang si kecil/);
     expect(screen.getAllByRole("link", { name: "Masuk" })[0].getAttribute("href")).toBe("#/login");
-    expect(screen.queryByText("Portal Kader")).toBeNull();
+    expect(screen.queryByText("Portal Petugas")).toBeNull();
   });
 
-  it("login salah menampilkan pesan error", async () => {
+  it("login salah menampilkan pesan error dari backend", async () => {
     render(<App />); await find(/Pantau tumbuh/);
-    await login("081200000001", "salah");
-    await find("Nomor HP atau password salah.");
+    await login("admin", "salah");
+    await find("Username atau kata sandi salah");
   });
 
-  it("kader masuk -> Portal Kader (Pencatatan Cepat), nav menunjukkan Portal Kader", async () => {
+  it("admin masuk -> Portal Petugas, token Bearer disimpan", async () => {
     render(<App />); await find(/Pantau tumbuh/);
-    await login("081200000001", "kader123");
-    await find("Pencatatan Cepat");
+    await login("admin", "password123");
+    await portal();
     expect(location.hash).toBe("#/kader/catat");
-    expect(screen.getByRole("link", { name: "Portal Kader" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Akun Ibu" })).toBeTruthy();
+    expect(localStorage.getItem("postumbuh-token")).toBe("tok-admin");
+    expect(screen.getByRole("link", { name: "Portal Petugas" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Data Ibu" })).toBeTruthy();
   });
 
-  it("kader mencari anak, mencatat penimbangan, dan mendapat peringatan perubahan drastis", async () => {
+  it("petugas mencatat penimbangan pada jadwal; peringatan drastis; input ulang = koreksi (PUT)", async () => {
     render(<App />); await find(/Pantau tumbuh/);
-    await login("081200000001", "kader123"); await find("Pencatatan Cepat");
-    fireEvent.change(screen.getByPlaceholderText("Cari nama anak…"), { target: { value: "aisyah" } });
-    fireEvent.click(await screen.findByRole("button", { name: /Aisyah Putri/ }, T));
-    fireEvent.change(await screen.findByLabelText("Berat badan (kg)", {}, T), { target: { value: "11.2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
-    await find(/Tersimpan di database|Data tanggal itu diperbarui/);
-    // anak kedua: nilai berubah drastis -> peringatan -> tetap simpan
-    fireEvent.change(screen.getByPlaceholderText("Cari nama anak…"), { target: { value: "aisyah" } });
-    fireEvent.click(await screen.findByRole("button", { name: /Aisyah Putri/ }, T));
-    fireEvent.change(await screen.findByLabelText("Berat badan (kg)", {}, T), { target: { value: "15" } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
+    await login("admin", "password123"); await portal();
+    await catat("9.5");
+    await find(/Tersimpan: Aisyah Putri/);
+    expect(calls.find((c) => c.method === "POST" && c.p === "/pemeriksaan-anak").body).toMatchObject({ id_anak: 1, id_jadwal: 1, berat_badan: 9.5, tinggi_badan: 79 });
+    existing = true;
+    await catat("15");
     await find(/berubah drastis/);
     fireEvent.click(screen.getByRole("button", { name: "Tetap simpan" }));
-    await find(/Tersimpan di database|Data tanggal itu diperbarui/);
+    await find(/Data pada jadwal itu diperbarui/);
+    expect(calls.some((c) => c.method === "PUT" && c.p === "/pemeriksaan-anak/5")).toBe(true);
+  });
+
+  it("petugas mencatat pemeriksaan ibu dari tab Data Ibu", async () => {
+    render(<App />); await find(/Pantau tumbuh/);
+    await login("admin", "password123"); await portal();
+    location.hash = "#/kader/ibu";
+    fireEvent.click(await screen.findByRole("button", { name: "Periksa" }, T));
+    await find(/\(hari ini\)/);
+    fireEvent.change(screen.getByLabelText("Tekanan darah (mis. 120/80)"), { target: { value: "120" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan pemeriksaan" }));
+    await find("Tekanan darah ditulis seperti 120/80.");
+    fireEvent.change(screen.getByLabelText("Tekanan darah (mis. 120/80)"), { target: { value: "120/80" } });
+    fireEvent.change(screen.getByLabelText("Berat badan (kg)"), { target: { value: "60,5" } });
+    fireEvent.change(screen.getByLabelText("Usia kehamilan (minggu)"), { target: { value: "24" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan pemeriksaan" }));
+    await find("Pemeriksaan Sari Wulandari tersimpan.");
+    expect(calls.find((c) => c.method === "POST" && c.p === "/pemeriksaan-ibu").body).toMatchObject({ id_ibu: 1, id_jadwal: 1, berat_badan: 60.5, tekanan_darah: "120/80", usia_kehamilan_minggu: 24 });
   });
 
   it("ibu masuk -> Dashboard Ibu dengan 2 anak yang bisa dipilih", async () => {
     render(<App />); await find(/Pantau tumbuh/);
-    await login("081300000002", "ibu123");
-    await find("Selamat datang kembali, Bu Dewi.");
+    await login("3275010101900001", "ibu12345");
+    await find("Selamat datang kembali, Bu Sari.");
     expect(location.hash).toBe("#/dashboard");
-    fireEvent.click(await screen.findByRole("button", { name: "Salsa Amelia" }, T));
-    await find(/Pertumbuhan Salsa/);
-    expect(screen.queryByText("Pencatatan Cepat")).toBeNull();
+    await find(/Status: Gizi baik/);
+    fireEvent.click(await screen.findByRole("button", { name: "Raka Pratama" }, T));
+    await find(/Pertumbuhan Raka/);
+    expect(screen.queryByRole("heading", { name: "Kehadiran" })).toBeNull();
   });
 
-  it("ibu yang membuka halaman kader dialihkan ke Dashboard Ibu", async () => {
+  it("ibu yang membuka halaman petugas dialihkan ke Dashboard Ibu", async () => {
     render(<App />); await find(/Pantau tumbuh/);
-    await login("081234567890", "ibu123"); await find("Selamat datang kembali, Bu Sari.");
+    await login("3275010101900001", "ibu12345"); await find("Selamat datang kembali, Bu Sari.");
     location.hash = "#/kader/catat";
     await waitFor(() => expect(location.hash).toBe("#/dashboard"), T);
-    expect(screen.queryByText("Pencatatan Cepat")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Kehadiran" })).toBeNull();
   });
 
-  it("akun dengan password awal diminta mengganti password", async () => {
+  it("keluar menghapus token; halaman terlindungi mengarah ke login", async () => {
     render(<App />); await find(/Pantau tumbuh/);
-    await login("081300000009", "ibu123"); await find("Selamat datang kembali, Bu Maya.");
-    await find(/masih (memakai )?password awal/i);
-  });
-
-  it("keluar mengakhiri sesi; halaman terlindungi mengarah ke login", async () => {
-    render(<App />); await find(/Pantau tumbuh/);
-    await login("081200000001", "kader123"); await find("Pencatatan Cepat");
+    await login("admin", "password123"); await portal();
     fireEvent.click(screen.getByRole("link", { name: "Keluar" }));
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Masuk" }).length).toBeGreaterThan(0), T);
+    expect(localStorage.getItem("postumbuh-token")).toBeNull();
     location.hash = "#/kader/rekap";
     await waitFor(() => expect(location.hash).toBe("#/login"), T);
   });

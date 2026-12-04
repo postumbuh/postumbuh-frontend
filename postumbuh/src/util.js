@@ -2,9 +2,10 @@ import { useState, useEffect, useCallback } from "react";
 import { today } from "./anthro.js";
 const BL = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const dt = (d) => new Date(d + "T00:00");
-export const IMUN = ["HB-0", "BCG", "Polio 1–4", "DPT-HB-Hib 1–3", "Campak/MR", "Campak lanjutan"];
-export const home = (u) => (u.role === "kader" ? "#/kader/catat" : "#/dashboard");
-export const SV = ["Balita", "Ibu Hamil", "Imunisasi"];
+// Backend belum punya endpoint profil posyandu, jadi profil ditulis di sini.
+export const POS = { name: "Posyandu PosTumbuh", location: "Balai RW 05" };
+export const isIbu = (u) => u?.peran === "ibu";
+export const home = (u) => (isIbu(u) ? "#/dashboard" : "#/kader/catat");
 export const short = (d) => `${dt(d).getDate()} ${BL[dt(d).getMonth()]} ${dt(d).getFullYear()}`;
 export const mon = (d) => BL[dt(d).getMonth()];
 export const long = (d) => dt(d).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });

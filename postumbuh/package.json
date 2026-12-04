@@ -4,25 +4,12 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/init-env.js && node scripts/ensure-auth.js",
-    "dev": "node scripts/dev.js",
-    "server": "node server/index.js",
-    "client": "vite",
+    "dev": "vite",
     "build": "vite build",
-    "prestart": "node scripts/init-env.js && node scripts/ensure-auth.js",
-    "start": "vite build && node server/index.js",
-    "predb:setup": "node scripts/init-env.js && node scripts/ensure-auth.js",
-    "db:setup": "node server/setup.js",
-    "predb:reset": "node scripts/init-env.js && node scripts/ensure-auth.js",
-    "db:reset": "node server/setup.js --reset",
-    "test": "node --test tests/api.test.js && vitest run",
-    "test:api": "node --test tests/api.test.js",
-    "test:ui": "vitest run",
-    "pretest": "node scripts/ensure-auth.js"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
-    "express": "^4.21.1",
-    "pg": "^8.13.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
