@@ -1,6 +1,6 @@
 import { home } from "./util.js";
 const F = [["Tumbuh Kembang Anak", "Hasil penimbangan terakhir dan status gizi anak, dengan penjelasan bahasa sehari-hari.", "ukur"], ["Jadwal dan Pengingat", "Jadwal posyandu terdekat tampil besar, dengan pengingat sebelum hari-H.", "anak"], ["Catat dan Rekap Petugas", "Petugas mencatat sekali per jadwal, status gizi dihitung otomatis, rekap tiap kegiatan tersusun sendiri.", "vitamin"]];
-const C = [["1. Daftar", "Petugas mendata ibu (NIK) dan anak, lalu ibu membuat akun dengan NIK-nya."], ["2. Datang ke Posyandu", "Petugas mencatat hasil penimbangan dan pemeriksaan."], ["3. Pantau", "Ibu melihat perkembangan langsung dari dashboard."]];
+const C = [["1. Daftar", "Petugas mendata ibu dan anak, lalu membuatkan akun untuk ibu."], ["2. Datang ke Posyandu", "Petugas mencatat hasil penimbangan dan pemeriksaan."], ["3. Pantau", "Ibu melihat perkembangan langsung dari dashboard."]];
 export default function Beranda({ pos, user }) {
   const to = user ? home(user) : "#/login", label = user ? "Buka Dashboard" : "Masuk";
   return (<>

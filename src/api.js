@@ -21,14 +21,15 @@ const call = async (method, url, body) => {
   try { r = await fetch("/api" + url, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
   catch { throw new Error("Tidak dapat terhubung ke server PosTumbuh."); }
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401 && !url.startsWith("/auth/login")) { session.clear(); window.dispatchEvent(new Event("auth-expired")); }
+  // 401 di login/ganti password = kata sandi salah, bukan token kedaluwarsa
+  if (r.status === 401 && !url.startsWith("/auth/login") && !url.startsWith("/auth/ganti-password")) { session.clear(); window.dispatchEvent(new Event("auth-expired")); }
   // 5xx tanpa pesan = proxy Vite gagal menjangkau backend (backend belum jalan / BACKEND_URL salah)
   if (!r.ok) { const e = new Error(d.message || (r.status >= 500 ? "Backend PosTumbuh tidak dapat dihubungi. Pastikan postumbuh-backend sudah berjalan (npm run dev di folder backend)." : "Terjadi kesalahan, coba lagi.")); e.status = r.status; throw e; }
   return d;
 };
 export const api = {
   get: (u) => call("GET", u), post: (u, b) => call("POST", u, b || {}),
-  put: (u, b) => call("PUT", u, b || {}), del: (u) => call("DELETE", u),
+  put: (u, b) => call("PUT", u, b || {}), patch: (u, b) => call("PATCH", u, b || {}), del: (u) => call("DELETE", u),
 };
 
 // ---------- Pemetaan bentuk data backend -> bentuk yang dipakai komponen ----------

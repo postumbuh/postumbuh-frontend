@@ -3,7 +3,7 @@ import { today } from "./anthro.js";
 const BL = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const dt = (d) => new Date(d + "T00:00");
 // Backend belum punya endpoint profil posyandu, jadi profil ditulis di sini.
-export const POS = { name: "Posyandu PosTumbuh", location: "Balai RW 05" };
+export const POS = { name: "Posyandu Melati", location: "Balai RW 05" } // sama dengan seed backend;
 export const isIbu = (u) => u?.peran === "ibu";
 export const home = (u) => (isIbu(u) ? "#/dashboard" : "#/kader/catat");
 export const short = (d) => `${dt(d).getDate()} ${BL[dt(d).getMonth()]} ${dt(d).getFullYear()}`;

@@ -5,7 +5,7 @@ import { useLoad, upcoming, short, long, wa } from "./util.js";
 
 const DKEY = "postumbuh-draft";
 const draft = { get: () => { try { return JSON.parse(localStorage.getItem(DKEY)); } catch { return null; } }, set: (v) => { try { v ? localStorage.setItem(DKEY, JSON.stringify(v)) : localStorage.removeItem(DKEY); } catch {} } };
-const blank = { kg: "", cm: "", lk: "", note: "", imun: [] };
+const blank = { kg: "", cm: "", lk: "", note: "", imun: [], lay: [] };
 const tog = (arr, v, on) => (on ? [...arr, v] : arr.filter((x) => x !== v));
 const loadJadwal = () => api.get("/jadwal").then((d) => d.data.map(toSch).sort((a, b) => a.date.localeCompare(b.date)));
 // Jadwal bawaan: hari ini, atau jadwal terakhir yang sudah lewat, atau yang paling dekat berikutnya
@@ -21,7 +21,7 @@ function JadwalSelect({ list, value, onChange, label = "Jadwal / kegiatan posyan
 
 function DaftarAnak({ initialName, onDone, onCancel }) {
   const [q, setQ] = useState(""), [moms, setMoms] = useState([]), [mom, setMom] = useState(null), [newMom, setNewMom] = useState(false);
-  const [m, setM] = useState({ nik: "", nama: "", tanggal_lahir: "", no_hp: "", alamat: "", status_kehamilan: "tidak_hamil" });
+  const [m, setM] = useState({ nik: "", nama: "", tanggal_lahir: "", no_hp: "", alamat: "" });
   const [kid, setKid] = useState({ nama: initialName || "", tanggal_lahir: "", jenis_kelamin: "P", berat_lahir: "" });
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -71,6 +71,7 @@ function Catat({ pos }) {
   const d0 = draft.get();
   const [jl] = useLoad(loadJadwal, []);
   const [vaks] = useLoad(() => api.get("/imunisasi").then((d) => d.data), []);
+  const [lays] = useLoad(() => api.get("/layanan").then((d) => d.data), []);
   // shortcut: umur di tabel hanya untuk 100 balita pertama (batas paging backend); lebih dari itu umur tampil "-"
   const [kids, reloadKids] = useLoad(() => api.get("/balita?limit=100").then((d) => Object.fromEntries(d.data.map((a) => [a.id_anak, toKid(a)]))), []);
   const [jid, setJid] = useState(d0?.jid || null);
@@ -118,8 +119,12 @@ function Catat({ pos }) {
         try { await api.post("/imunisasi/riwayat", { id_anak: c.id, id_imunisasi: id, id_jadwal: j.id, tanggal_diberikan: date, dosis_ke: dosis }); }
         catch (e) { fail.push(`${vaks.find((v) => v.id_imunisasi === id)?.nama_imunisasi}: ${e.message}`); }
       }
+      for (const kode of f.lay || []) {
+        try { await api.post("/layanan/riwayat", { id_anak: c.id, kode, id_jadwal: j.id, tanggal: date }); }
+        catch (e) { fail.push(`${lays.find((l) => l.kode === kode)?.nama_layanan}: ${e.message}`); }
+      }
       const g = GIZI[r.data.status_gizi];
-      setMsg({ ok: `${updated ? "Data pada jadwal itu diperbarui" : "Tersimpan"}: ${c.name} (${short(date)})${g ? ` · ${g.label}` : ""}.`, err2: fail.length ? "Imunisasi gagal dicatat — " + fail.join("; ") : "" });
+      setMsg({ ok: `${updated ? "Data pada jadwal itu diperbarui" : "Tersimpan"}: ${c.name} (${short(date)})${g ? ` · ${g.label}` : ""}.`, err2: fail.length ? "Gagal dicatat — " + fail.join("; ") : "" });
       setC(null); setF(blank); setWarn([]); reloadKh();
     } catch (e) { setMsg({ err: e.message }); } finally { setBusy(false); }
   };
@@ -153,7 +158,9 @@ function Catat({ pos }) {
       {st && <p><span className={"tag " + st.tone}>Perkiraan: {st.label}</span></p>}
       <label>Imunisasi diberikan</label>
       <div className="chips">{(vaks || []).map((v) => <div className="chk" key={v.id_imunisasi}><input type="checkbox" id={"v" + v.id_imunisasi} checked={f.imun.includes(v.id_imunisasi)} onChange={(e) => set("imun", tog(f.imun, v.id_imunisasi, e.target.checked))} /><label htmlFor={"v" + v.id_imunisasi}>{v.nama_imunisasi}</label></div>)}</div>
-      <label>Catatan (opsional, mis. Vitamin A)<input value={f.note} onChange={(e) => set("note", e.target.value)} /></label>
+      <label>Layanan / kasus</label>
+      <div className="chips">{(lays || []).map((l) => <div className="chk" key={l.kode}><input type="checkbox" id={"l" + l.kode} checked={(f.lay || []).includes(l.kode)} onChange={(e) => set("lay", tog(f.lay || [], l.kode, e.target.checked))} /><label htmlFor={"l" + l.kode}>{l.nama_layanan}</label></div>)}</div>
+      <label>Catatan (opsional)<input value={f.note} onChange={(e) => set("note", e.target.value)} /></label>
       {warn.map((w) => <p key={w} className="note"><b>Periksa lagi:</b> {w}</p>)}
       <div className="btns">
         {warn.length ? <><button className="btn" onClick={() => setWarn([])}>Perbaiki pengukuran</button><button className="btn out" onClick={() => save(true)}>Tetap simpan</button></> : <button className="btn" disabled={busy} onClick={() => save(false)}>Simpan</button>}
@@ -167,6 +174,8 @@ function Rekap() {
   const [jl] = useLoad(loadJadwal, []);
   const [jid, setJid] = useState(null);
   useEffect(() => { if (jl && jid == null) setJid(pickDefault(jl)?.id ?? null); }, [jl]);
+  const [sent, setSent] = useState(null);
+  const remind = () => api.post(`/notifikasi/pengingat/${jid}`).then((d) => setSent({ ok: `Pengingat dikirim ke ${d.jumlah_penerima} ibu.` })).catch((e) => setSent({ err: e.message }));
   const [data, , err] = useLoad(() => (jid ? Promise.all([api.get(`/rekap/jadwal/${jid}`), api.get(`/jadwal/${jid}/kehadiran`)]).then(([a, b]) => ({ sum: a.data, rows: b.data })) : Promise.resolve(null)), [jid]);
   const j = (jl || []).find((x) => x.id === jid);
   const rows = data?.rows || [];
@@ -188,13 +197,15 @@ function Rekap() {
         <div className="stat"><small>Tidak hadir</small><b>{s.balita_tidak_hadir}</b></div>
       </div>
       {j && <p className="small">Jam {j.time} WIB · Tempat {j.place || "-"}{j.note ? ` · Layanan: ${j.note}` : ""}</p>}
-      <p className="small">Ibu diperiksa: {s.ibu_diperiksa} · Imunisasi diberikan: {s.imunisasi_diberikan}</p>
+      <p className="small">Indikasi stunting: {s.stunting} · Imunisasi diberikan: {s.imunisasi_diberikan}{s.layanan_diberikan?.length ? ` · Layanan: ${s.layanan_diberikan.map((l) => `${l.kode} ${l.jumlah}`).join(", ")}` : ""}</p>
       <p className="mt">{Object.entries(s.distribusi_status_gizi || {}).map(([k, v]) => <span key={k} className={"tag " + (GIZI[k]?.tone || "")} style={{ marginRight: 6 }}>{GIZI[k]?.label || k}: {v}</span>)}</p>
     </div>}
     {rows.length ? <div className="scroll mt"><table className="resp"><thead><tr><th>Nama</th><th>Ibu</th><th>Hadir</th><th>BB</th><th>TB</th><th>Status gizi</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.id_anak} className={r.hadir ? "" : "past"}><td data-label="Nama">{r.nama}</td><td data-label="Ibu">{r.nama_ibu}</td><td data-label="Kehadiran">{r.hadir ? "Hadir" : "Tidak hadir"}</td><td data-label="Berat (kg)">{r.berat_badan ?? "-"}</td><td data-label="Tinggi (cm)">{r.tinggi_badan ?? "-"}</td><td data-label="Status gizi">{r.status_gizi ? <Gizi s={r.status_gizi} /> : "-"}</td></tr>)}</tbody></table></div>
       : data && <p className="sub mt">Belum ada balita sasaran pada jadwal ini.</p>}
-    <div className="btns noprint mt"><button className="btn out" onClick={() => window.print()} disabled={!rows.length}>Unduh PDF</button><button className="btn out" onClick={csv} disabled={!rows.length}>Unduh Excel</button></div>
+    {sent && <p className={"note noprint mt " + (sent.err ? "err" : "ok")}>{sent.err || sent.ok}</p>}
+    <div className="btns noprint mt"><button className="btn out" onClick={() => window.print()} disabled={!rows.length}>Unduh PDF</button><button className="btn out" onClick={csv} disabled={!rows.length}>Unduh Excel</button>
+      {s && s.balita_tidak_hadir > 0 && <button className="btn out" onClick={remind}>Kirim pengingat ke ibu yang belum hadir</button>}</div>
   </>);
 }
 
@@ -210,10 +221,13 @@ function Kelola({ pos, user }) {
   };
   const note = (id, v) => api.put("/jadwal/" + id, { keterangan: v }).then(load).catch((x) => setE(x.message));
   const del = (id) => api.del("/jadwal/" + id).then(load).catch((x) => setE(x.message));
+  const [sent, setSent] = useState({});
+  const notify = (x) => api.post("/notifikasi", { jenis: "jadwal", judul: x.title.slice(0, 100), isi: msg(x), id_jadwal: x.id, semua_ibu: true })
+    .then((d) => setSent({ ...sent, [x.id]: { ok: `Notifikasi dikirim ke ${d.jumlah_penerima} akun ibu.` } })).catch((er) => setSent({ ...sent, [x.id]: { err: er.message } }));
   const msg = (x) => `Pengingat ${pos.name}: ${x.title}, ${long(x.date)}, ${x.time} WIB di ${x.place}.${x.note ? " Info: " + x.note : ""}`;
   const phones = (moms || []).filter((m) => m.no_hp);
   return (<>
-    <h2>Jadwal Posyandu</h2><p className="sub">Buat jadwal, lalu bagikan ke ibu balita melalui WhatsApp. Pengingat H-1 dan hari-H tampil otomatis di dashboard ibu.</p>
+    <h2>Jadwal Posyandu</h2><p className="sub">Buat jadwal, lalu bagikan ke ibu balita melalui WhatsApp. Notifikasi masuk ke dashboard ibu; pengingat H-1 dan hari-H juga tampil otomatis.</p>
     <div className="card form"><h3 style={{ marginTop: 0 }}>Buat Jadwal Baru</h3>
       <label>Nama kegiatan<input value={f.nama_kegiatan} onChange={(x) => setF({ ...f, nama_kegiatan: x.target.value })} /></label>
       <div className="cols2">
@@ -230,50 +244,42 @@ function Kelola({ pos, user }) {
       <h3 style={{ marginTop: 0 }}>{long(x.date)}</h3><p>{x.title} · {x.time} WIB · {x.place || "-"}</p>
       <label style={{ marginTop: 10 }}>Layanan / pengumuman (tersimpan saat selesai mengetik)<input defaultValue={x.note} onBlur={(ev) => ev.target.value !== x.note && note(x.id, ev.target.value)} /></label>
       <details><summary className="btn out sm" style={{ listStyle: "none" }}>Bagikan ke WhatsApp ({phones.length} ibu)</summary>{phones.map((m) => <a key={m.id_ibu} className="pick" target="_blank" rel="noreferrer" href={wa(m.no_hp, msg(x))}>Ibu {m.nama}</a>)}</details>
+      <div className="btns"><button className="btn out sm" onClick={() => notify(x)}>Kirim notifikasi ke semua ibu</button></div>
+      {sent[x.id] && <p className={"note " + (sent[x.id].err ? "err" : "ok")}>{sent[x.id].err || sent[x.id].ok}</p>}
       {user.peran === "admin" && <div className="btns"><button className="btn out sm" onClick={() => del(x.id)}>Hapus</button></div>}</div>)}
     {list && !upcoming(list).length && <p className="sub mt">Belum ada jadwal mendatang.</p>}
   </>);
 }
 
-function PeriksaIbu({ ibu, onDone, onCancel }) {
-  const [jl] = useLoad(loadJadwal, []);
-  const [jid, setJid] = useState(null);
-  useEffect(() => { if (jl && jid == null) setJid(pickDefault(jl)?.id ?? null); }, [jl]);
-  const [f, setF] = useState({ berat_badan: "", tekanan_darah: "", lila: "", usia_kehamilan_minggu: "", catatan: "" }), [err, setErr] = useState("");
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value.replace(",", ".") });
+// Akun ibu dibuat petugas (backend menolak pendaftaran mandiri); ibu wajib ganti password saat pertama masuk
+function AkunIbu({ ibu, onDone, onCancel }) {
+  const [f, setF] = useState({ username: "ibu." + ibu.nama.split(" ")[0].toLowerCase(), password: "" }), [err, setErr] = useState("");
   const save = async () => {
-    if (!jid) return setErr("Pilih jadwal posyandu dulu.");
-    if (f.tekanan_darah && !/^\d{2,3}\/\d{2,3}$/.test(f.tekanan_darah)) return setErr("Tekanan darah ditulis seperti 120/80.");
-    try {
-      await api.post("/pemeriksaan-ibu", { id_ibu: ibu.id_ibu, id_jadwal: jid, berat_badan: num(f.berat_badan), tekanan_darah: f.tekanan_darah || null, lila: num(f.lila), usia_kehamilan_minggu: num(f.usia_kehamilan_minggu), catatan: f.catatan || null });
-      onDone();
-    } catch (e) { setErr(e.status === 409 ? "Ibu ini sudah diperiksa pada jadwal tersebut." : e.message); }
+    if (f.password.length < 6) return setErr("Password sementara minimal 6 karakter.");
+    try { await api.post("/auth/register", { ...f, peran: "ibu", nik: ibu.nik }); onDone(f.username); }
+    catch (e) { setErr(e.status === 409 ? "Username sudah dipakai, atau ibu ini sudah punya akun." : e.message); }
   };
-  return (<div className="card form mt"><h3 style={{ marginTop: 0 }}>Pemeriksaan {ibu.nama}</h3>
-    <JadwalSelect list={jl || []} value={jid} onChange={setJid} />
-    <label>Berat badan (kg)<input inputMode="decimal" value={f.berat_badan} onChange={set("berat_badan")} /></label>
-    <label>Tekanan darah (mis. 120/80)<input value={f.tekanan_darah} onChange={set("tekanan_darah")} /></label>
-    <label>LILA (cm)<input inputMode="decimal" value={f.lila} onChange={set("lila")} /></label>
-    {ibu.status_kehamilan === "hamil" && <label>Usia kehamilan (minggu)<input inputMode="numeric" value={f.usia_kehamilan_minggu} onChange={set("usia_kehamilan_minggu")} /></label>}
-    <label>Catatan (opsional)<input value={f.catatan} onChange={(e) => setF({ ...f, catatan: e.target.value })} /></label>
+  return (<div className="card form mt"><h3 style={{ marginTop: 0 }}>Buat akun untuk {ibu.nama}</h3>
+    <label>Username ibu<input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.trim() })} /></label>
+    <label>Password sementara (min. 6 karakter)<input type="password" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+    <p className="small">Berikan username dan password ini ke ibu. Saat pertama masuk, ibu diminta mengganti password.</p>
     {err && <p className="note err">{err}</p>}
-    <div className="btns"><button className="btn" onClick={save}>Simpan pemeriksaan</button><button className="btn out" onClick={onCancel}>Batal</button></div></div>);
+    <div className="btns"><button className="btn" disabled={!f.username} onClick={save}>Buat akun</button><button className="btn out" onClick={onCancel}>Batal</button></div></div>);
 }
 
 function DataIbu({ user }) {
   const [q, setQ] = useState("");
   const [rows, load, err] = useLoad(() => api.get("/ibu?limit=100&q=" + encodeURIComponent(q.trim())).then((d) => d.data), [q]);
   const [msg, setMsg] = useState(null);
-  const empty = { nik: "", nama: "", tanggal_lahir: "", no_hp: "", alamat: "", status_kehamilan: "tidak_hamil", hpl: "" };
+  const empty = { nik: "", nama: "", tanggal_lahir: "", no_hp: "", alamat: "", nama_ayah: "" };
   const [f, setF] = useState(empty), [open, setOpen] = useState(false), [cek, setCek] = useState(null);
   const run = async (fn, text) => { try { await fn(); setMsg({ ok: text }); load(); return true; } catch (e) { setMsg({ err: e.message }); return false; } };
   const add = async () => {
     if (!/^\d{16}$/.test(f.nik)) return setMsg({ err: "NIK harus 16 digit angka." });
-    if (await run(() => api.post("/ibu", { ...f, no_hp: f.no_hp || null, alamat: f.alamat || null, hpl: f.hpl || null }), `Data ibu ${f.nama} tersimpan. Ibu dapat mendaftar akun dengan NIK ${f.nik}.`)) { setF(empty); setOpen(false); }
+    if (await run(() => api.post("/ibu", { ...f, no_hp: f.no_hp || null, alamat: f.alamat || null, nama_ayah: f.nama_ayah || null }), `Data ibu ${f.nama} tersimpan. Buatkan akunnya lewat tombol "Buat akun".`)) { setF(empty); setOpen(false); }
   };
-  const hamil = (r, v) => run(() => api.put("/ibu/" + r.id_ibu, { status_kehamilan: v }), `Status kehamilan ${r.nama} diperbarui.`);
   return (<>
-    <h2>Data Ibu</h2><p className="sub">Ibu membuat akun sendiri di halaman Masuk, menu "Daftar dengan NIK", memakai NIK yang terdata di sini.</p>
+    <h2>Data Ibu</h2><p className="sub">Data ibu dan akun masuknya dikelola petugas. Ibu masuk dengan username dari petugas.</p>
     {(err || msg) && <p className={"note " + ((err || msg.err) ? "err" : "ok")}>{err || msg.err || msg.ok}</p>}
     <div className="btns form"><input placeholder="Cari nama atau NIK…" value={q} onChange={(e) => setQ(e.target.value)} style={{ margin: 0 }} /><button className="btn" onClick={() => setOpen(!open)}>+ Tambah ibu</button></div>
     {open && <div className="card form mt"><h3 style={{ marginTop: 0 }}>Tambah data ibu</h3>
@@ -282,14 +288,13 @@ function DataIbu({ user }) {
       <label>Tanggal lahir<input type="date" value={f.tanggal_lahir} onChange={(e) => setF({ ...f, tanggal_lahir: e.target.value })} /></label>
       <label>No. HP (opsional)<input inputMode="tel" value={f.no_hp} onChange={(e) => setF({ ...f, no_hp: e.target.value })} /></label>
       <label>Alamat (opsional)<input value={f.alamat} onChange={(e) => setF({ ...f, alamat: e.target.value })} /></label>
-      <label>Status kehamilan<select value={f.status_kehamilan} onChange={(e) => setF({ ...f, status_kehamilan: e.target.value })}><option value="tidak_hamil">Tidak hamil</option><option value="hamil">Hamil</option></select></label>
-      {f.status_kehamilan === "hamil" && <label>HPL<input type="date" value={f.hpl} onChange={(e) => setF({ ...f, hpl: e.target.value })} /></label>}
+      <label>Nama ayah (opsional)<input value={f.nama_ayah} onChange={(e) => setF({ ...f, nama_ayah: e.target.value })} /></label>
       <div className="btns"><button className="btn" onClick={add}>Simpan</button><button className="btn out" onClick={() => setOpen(false)}>Batal</button></div></div>}
-    {cek && <PeriksaIbu key={cek.id_ibu} ibu={cek} onCancel={() => setCek(null)} onDone={() => { setMsg({ ok: `Pemeriksaan ${cek.nama} tersimpan.` }); setCek(null); }} />}
-    <div className="scroll mt"><table className="resp"><thead><tr><th>Nama</th><th>NIK</th><th>No. HP</th><th>Kehamilan</th><th></th></tr></thead>
+    {cek && <AkunIbu key={cek.id_ibu} ibu={cek} onCancel={() => setCek(null)} onDone={(u) => { setMsg({ ok: `Akun ${cek.nama} dibuat dengan username ${u}.` }); setCek(null); }} />}
+    <div className="scroll mt"><table className="resp"><thead><tr><th>Nama</th><th>NIK</th><th>No. HP</th><th>Alamat</th><th></th></tr></thead>
       <tbody>{(rows || []).map((r) => <tr key={r.id_ibu}><td data-label="Nama">{r.nama}</td><td data-label="NIK">{r.nik}</td><td data-label="No. HP">{r.no_hp || "-"}</td>
-        <td data-label="Kehamilan"><select value={r.status_kehamilan} onChange={(e) => hamil(r, e.target.value)}><option value="tidak_hamil">Tidak hamil</option><option value="hamil">Hamil</option></select></td>
-        <td><button className="btn out sm" onClick={() => { setCek(r); setMsg(null); }}>Periksa</button></td></tr>)}</tbody></table></div>
+        <td data-label="Alamat">{r.alamat || "-"}</td>
+        <td><button className="btn out sm" onClick={() => { setCek(r); setMsg(null); }}>Buat akun</button></td></tr>)}</tbody></table></div>
     {rows && !rows.length && <p className="sub mt">Tidak ada data ibu.</p>}
     {user.peran === "admin" && <Petugas />}
   </>);
@@ -305,11 +310,11 @@ function Petugas() {
   return (<div className="card form mt"><h3 style={{ marginTop: 0 }}>Tambah akun petugas (khusus admin)</h3>
     {msg && <p className={"note " + (msg.err ? "err" : "ok")}>{msg.err || msg.ok}</p>}
     <label>Nama petugas<input value={f.nama_petugas} onChange={(e) => setF({ ...f, nama_petugas: e.target.value })} /></label>
-    <label>Jabatan<select value={f.jabatan} onChange={(e) => setF({ ...f, jabatan: e.target.value })}><option value="kader">Kader</option><option value="bidan">Bidan</option></select></label>
+    <label>Jabatan<select value={f.jabatan} onChange={(e) => setF({ ...f, jabatan: e.target.value })}><option value="kader">Kader</option><option value="bidan">Bidan</option><option value="ahli_gizi">Ahli gizi</option></select></label>
     <label>No. HP (opsional)<input inputMode="tel" value={f.no_hp} onChange={(e) => setF({ ...f, no_hp: e.target.value })} /></label>
     <label>Username<input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.trim() })} /></label>
     <label>Password (min. 6 karakter)<input type="password" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
-    <button className="btn" disabled={!f.username || !f.password || !f.nama_petugas} onClick={add}>Buat akun</button></div>);
+    <button className="btn" disabled={!f.username || !f.password || !f.nama_petugas} onClick={add}>Buat akun petugas</button></div>);
 }
 
 export default function Kader({ route, pos, user }) {

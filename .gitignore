@@ -1,0 +1,16 @@
+node_modules
+dist
+.env
+_legacy
+.claude
+CLAUDE.md
+.impeccable
+# sisa backend lama buatan sendiri (tidak dipakai; backend = postumbuh-backend)
+server
+db
+scripts
+docker-compose.yml
+src/data
+tests/api.test.js
+tests/helpers.js
+tests/ui.global.js

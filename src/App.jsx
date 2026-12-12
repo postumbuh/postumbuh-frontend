@@ -4,6 +4,7 @@ import Jadwal from "./Jadwal.jsx";
 import Login from "./Login.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Kader from "./Kader.jsx";
+import Password from "./Password.jsx";
 import { api, session } from "./api.js";
 import { home, isIbu, POS } from "./util.js";
 const useRoute = () => {
@@ -44,6 +45,9 @@ export default function App() {
     : isDash && !isIbu(user) ? home(user)
     : r === "/login" && user ? home(user) : null;
   useEffect(() => { if (target && location.hash !== target) location.replace(target); }, [target]);
+  // Akun baru dari petugas (wajib_ganti_password) harus ganti password sebelum membuka halaman terlindungi
+  const pwDone = () => { const u = { ...user, wajib_ganti_password: false }; session.save(session.token(), u); setUser(u); };
+  const forcePw = user?.wajib_ganti_password && (isKader || isDash) && !target;
   const Page = user === undefined || target ? null : isKader ? Kader : isDash ? Dashboard : r === "/jadwal" ? Jadwal : r === "/login" ? Login : Beranda;
   return (
     <>
@@ -59,7 +63,8 @@ export default function App() {
         </div>
       </div></nav>
       <main className="page on"><div className="wrap">
-        {Page ? <Page route={r} pos={pos} user={user} setUser={setUser} onLogin={onLogin} />
+        {forcePw ? <Password onDone={pwDone} intro="Ini pertama kali Anda masuk. Ganti password sementara dari petugas dengan password Anda sendiri." />
+          : Page ? <Page route={r} pos={pos} user={user} setUser={setUser} onLogin={onLogin} />
           : user === undefined && (boot.fail
             ? <div className="card" style={{ margin: "40px auto", maxWidth: 480 }}><h3 style={{ marginTop: 0 }}>Server tidak dapat dihubungi</h3><p>Pastikan backend PosTumbuh (<code>postumbuh-backend</code>) berjalan, lalu <code>npm run dev</code> di folder ini.</p><button className="btn" onClick={() => { setBoot({ n: 0, fail: false }); load(); }}>Coba lagi</button></div>
             : <p className="sub" style={{ padding: 40 }}>{boot.n > 0 ? "Menghubungi server… mohon tunggu." : "Memuat…"}</p>)}

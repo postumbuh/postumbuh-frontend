@@ -11,10 +11,12 @@ const SAY = {
 };
 export default function Dashboard({ pos }) {
   const [data, , err] = useLoad(() => api.get("/ibu/saya").then((d) => d.data), []);
+  const [notif, reloadNotif] = useLoad(() => api.get("/notifikasi?limit=5"), []);
   const [sel, setSel] = useState(0), [pop, setPop] = useState(false);
+  const readAll = () => api.patch("/notifikasi/baca-semua").then(reloadNotif).catch(() => {});
   if (err) return <p className="note err">{err}</p>;
   if (!data) return <p className="sub" style={{ padding: 40 }}>Memuat…</p>;
-  const { ibu, anak: children, pemeriksaan_ibu_terakhir: cekIbu } = data;
+  const { ibu, anak: children } = data;
   const sch = data.jadwal_mendatang.map(toSch), nx = sch[0], d = nx ? dayDiff(nx.date) : null;
   const c = children[sel] || children[0];
   const head = <div className="head" style={{ display: "flex", alignItems: "center", gap: 14 }}><img src="/img/logo.png" alt="" style={{ height: 48 }} /><div><h2 style={{ margin: 0 }}>Dashboard Ibu</h2><p className="sub" style={{ margin: 0 }}>Selamat datang kembali, Bu {ibu.nama.split(" ")[0]}.</p></div></div>;
@@ -31,7 +33,6 @@ export default function Dashboard({ pos }) {
         <div style={{ marginTop: 14, textAlign: "left" }}>
           <div className="row"><span>NIK</span><b>{ibu.nik}</b></div>
           {ibu.no_hp && <div className="row"><span>No. HP</span><b>{ibu.no_hp}</b></div>}
-          <div className="row"><span>Kehamilan</span><b>{ibu.status_kehamilan === "hamil" ? `Hamil${ibu.hpl ? ` · HPL ${short(ibu.hpl)}` : ""}` : "Tidak hamil"}</b></div>
           <div className="row"><span>Anak</span><b>{children.length}{children.length ? ` (${children.map((k) => k.nama.split(" ")[0]).join(", ")})` : ""}</b></div>
         </div>
       </aside>
@@ -51,10 +52,11 @@ export default function Dashboard({ pos }) {
             </> : <p>Belum ada riwayat penimbangan.</p>}
             <p className="small mt">Riwayat penimbangan dan imunisasi lengkap dapat ditanyakan ke petugas posyandu.</p>
           </div></>}
-        <div className="card mt"><h3 style={{ marginTop: 0 }}>Pemeriksaan Ibu Terakhir</h3>
-          {cekIbu.length ? cekIbu.map((p, i) => <div className="row" key={i}><span>{short(p.tanggal)}</span>
-            <span>{[p.berat_badan && `BB ${num(p.berat_badan)} kg`, p.tekanan_darah && `TD ${p.tekanan_darah}`, p.lila && `LILA ${num(p.lila)} cm`, p.usia_kehamilan_minggu != null && `Hamil ${p.usia_kehamilan_minggu} mgg`, p.catatan].filter(Boolean).join(" · ") || "-"}</span></div>)
-            : <p>Belum ada pemeriksaan.</p>}
+        <div className="card mt"><h3 style={{ marginTop: 0 }}>Notifikasi{notif?.belum_dibaca ? ` (${notif.belum_dibaca} baru)` : ""}</h3>
+          {notif?.data?.length ? notif.data.map((x) => <div className="row" key={x.id_notifikasi}><span>{short(String(x.dikirim_pada).slice(0, 10))}</span>
+            <span>{x.dibaca ? "" : <b>Baru: </b>}<b>{x.judul}</b> · {x.isi}</span></div>)
+            : <p>Belum ada notifikasi.</p>}
+          {notif?.belum_dibaca > 0 && <button className="btn out sm mt" onClick={readAll}>Tandai semua dibaca</button>}
         </div>
         <div className="card mt"><h3 style={{ marginTop: 0 }}>Jadwal Mendatang</h3>
           {sch.length ? sch.map((x) => <div className="row" key={x.id}><span>{short(x.date)}</span><span>{x.title} · {x.time} WIB · {x.place || pos.location}</span></div>) : <p>Belum ada jadwal mendatang.</p>}
