@@ -10,20 +10,19 @@ export default function Login({ pos, onLogin }) {
       onLogin(d.token, d.user);
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
-  return (<div className="auth">
-    <img className="illus" src="/img/ilustrasi-ukur.jpg" alt="Kader posyandu bersama ibu dan balita" />
-    <div>
-    <div className="brand"><img src="/img/logo.png" alt="" /><h2 style={{ margin: 0 }}>Masuk ke PosTumbuh</h2></div>
-    <p className="sub" style={{ marginBottom: 18 }}>Masuk dengan username dan password. Akun ibu dibuatkan oleh petugas posyandu. Anda otomatis diarahkan ke halaman masing-masing.</p>
+  return (<main className="auth">
     <form className="card form" onSubmit={submit}>
-      <label>Username<input autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} /></label>
+      <img src="/img/logo.png" alt="" className="auth-logo" />
+      <h1>Masuk ke PosTumbuh</h1>
+      <p className="sub">PosTumbuh · {pos.name}</p>
+      <label>Username<input autoComplete="username" placeholder="Masukkan username" value={u} onChange={(e) => setU(e.target.value)} /></label>
       <label>Password<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
       {err && <p className="note err">{err}</p>}
-      <div className="btns"><button className="btn" disabled={busy || !u || !pw}>{busy ? "Memproses…" : "Masuk"}</button></div>
-      <p className="small" style={{ marginTop: 12 }}>Belum punya akun atau lupa password? Hubungi petugas {pos.name}.</p>
+      <button className="btn wide" disabled={busy || !u || !pw}>{busy ? "Memproses…" : "Masuk"}</button>
+      <hr />
+      <p className="small center">Kader dan ibu balita masuk dengan akun dari Posyandu. Belum punya akun atau lupa password? Hubungi petugas {pos.name}.</p>
+      {import.meta.env.DEV && <p className="small demo"><b>Akun demo (mode dev):</b><br />admin / password123 · kader.wulan / password123<br />ibu.ani, ibu.dewi, ibu.rina / password123</p>}
     </form>
-    {import.meta.env.DEV && <div className="card" style={{ maxWidth: 440, marginTop: 16 }}><b>Akun demo</b> <span className="small">(hanya tampil di mode dev, dari seed backend)</span>
-      <p className="small" style={{ marginTop: 6 }}>Admin: admin / password123<br />Petugas: bidan.lestari atau kader.wulan / password123<br />Ibu: ibu.ani, ibu.dewi atau ibu.rina / password123 (diminta ganti password saat pertama masuk)</p></div>}
-    </div>
-  </div>);
+    <a href="#/" className="back">Kembali ke Beranda</a>
+  </main>);
 }

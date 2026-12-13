@@ -14,3 +14,4 @@ src/data
 tests/api.test.js
 tests/helpers.js
 tests/ui.global.js
+deploy.md

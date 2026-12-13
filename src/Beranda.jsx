@@ -1,23 +1,26 @@
-import { home } from "./util.js";
-const F = [["Tumbuh Kembang Anak", "Hasil penimbangan terakhir dan status gizi anak, dengan penjelasan bahasa sehari-hari.", "ukur"], ["Jadwal dan Pengingat", "Jadwal posyandu terdekat tampil besar, dengan pengingat sebelum hari-H.", "anak"], ["Catat dan Rekap Petugas", "Petugas mencatat sekali per jadwal, status gizi dihitung otomatis, rekap tiap kegiatan tersusun sendiri.", "vitamin"]];
-const C = [["1. Daftar", "Petugas mendata ibu dan anak, lalu membuatkan akun untuk ibu."], ["2. Datang ke Posyandu", "Petugas mencatat hasil penimbangan dan pemeriksaan."], ["3. Pantau", "Ibu melihat perkembangan langsung dari dashboard."]];
+import { home, isIbu } from "./util.js";
+const F = [["Catat Kehadiran Cepat", "Cari nama balita yang hadir atau daftarkan anak baru langsung saat kegiatan berlangsung."],
+  ["Data Pengukuran Terstruktur", "Simpan berat badan, tinggi badan, vaksinasi, dan vitamin dalam satu alur pemeriksaan."],
+  ["Rekap Bulanan Siap Unduh", "Lihat daftar pemeriksaan per bulan dan unduh laporan Excel atau PDF."]];
+const D = [["timbang", "Penimbangan balita", "Berat badan anak dicatat dan dibandingkan dengan standar WHO."], ["ukur", "Pengukuran tinggi badan", "Tinggi badan dipantau untuk mendeteksi stunting sejak dini."], ["vitamin", "Pemberian vitamin A", "Kapsul vitamin A dan imunisasi tercatat di riwayat anak."]];
 export default function Beranda({ pos, user }) {
-  const to = user ? home(user) : "#/login", label = user ? "Buka Dashboard" : "Masuk";
+  const to = user ? home(user) : "#/login";
+  const label = !user ? "Masuk" : isIbu(user) ? "Buka Beranda Ibu" : "Buka Dashboard Kader";
   return (<>
-    <div className="hero">
+    <section className="hero">
       <div>
-        <p className="small" style={{ marginBottom: 8 }}>PosTumbuh · {pos.name} · {pos.location}</p>
-        <h1>Pantau tumbuh kembang si kecil, dalam satu tempat.</h1>
-        <p>PosTumbuh membantu kader mencatat penimbangan dengan cepat, dan ibu melihat tumbuh kembang anak, imunisasi, serta jadwal posyandu terdekat.</p>
+        <span className="tag green">{pos.name} · {pos.location}</span>
+        <h1>Bersama Memantau Tumbuh Kembang Anak</h1>
+        <p>PosTumbuh membantu kader Posyandu mencatat kehadiran balita, memasukkan hasil penimbangan dan imunisasi, serta menyiapkan rekap bulanan. Ibu dapat memantau perkembangan si kecil dari beranda ibu.</p>
         <a className="btn" href={to}>{label}</a>
-        <a className="btn out" href="#/jadwal" style={{ marginLeft: 10 }}>Lihat Jadwal</a>
+        <p className="small mt">{user ? `Anda masuk sebagai ${user.nama || user.username}.` : "Akun ibu dibuatkan oleh kader Posyandu."}</p>
       </div>
-      <img className="illus" src="/img/ilustrasi-timbang.jpg" alt="Kader posyandu menimbang balita bersama ibunya" />
-    </div>
-    <section><h2>Fitur utama</h2><p className="sub">Dirancang sederhana agar mudah dipakai ibu dan kader posyandu.</p>
-      <div className="grid3">{F.map(([t, d, img]) => <div className="card" key={t}><img className="illus" src={`/img/ilustrasi-${img}.jpg`} alt="" /><h3>{t}</h3><p>{d}</p></div>)}</div></section>
-    <section><h2>Cara kerja</h2><p className="sub">Tiga langkah mudah.</p>
-      <div className="grid3">{C.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div></section>
-    <section><div className="band"><h2>Mulai pantau hari ini</h2><p>Gratis untuk seluruh ibu dan anak di wilayah posyandu Anda.</p><a className="btn" href={to}>{label}</a></div></section>
+      <img className="illus" src="/img/ilustrasi-anak.jpg" alt="Kader posyandu memeriksa balita bersama ibunya" />
+    </section>
+    <section className="band"><div className="grid3">{F.map(([t, d]) => <div key={t}><h2>{t}</h2><p>{d}</p></div>)}</div></section>
+    <section>
+      <h2>Dokumentasi Kegiatan</h2><p className="sub">Sekilas pelaksanaan penimbangan, pemeriksaan tumbuh kembang, dan pemberian vitamin balita.</p>
+      <div className="grid3">{D.map(([img, t, d]) => <div className="card doc" key={img}><img className="illus" src={`/img/ilustrasi-${img}.jpg`} alt="" /><h3>{t}</h3><p className="small">{d}</p></div>)}</div>
+    </section>
   </>);
 }

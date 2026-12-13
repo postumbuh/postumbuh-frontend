@@ -8,19 +8,20 @@ Semua request `/api/*` di-proxy Vite ke backend.
 
 ## Fitur
 
-**Portal Petugas** (peran `admin` / `petugas`)
-- **Kehadiran**: daftar anak per jadwal, catat hasil ukur (berat, tinggi, dll.), imunisasi, serta layanan/kasus (Vitamin A, PMT, diare, dll.), dengan peringatan bila angka tampak tidak wajar.
-- **Rekap Bulanan**: ringkasan balita terdata/hadir/tidak hadir, indikasi stunting, layanan; unduh PDF atau Excel; kirim pengingat ke ibu yang anaknya belum ditimbang.
-- **Buat Jadwal**: buat jadwal posyandu, bagikan ke WhatsApp, atau kirim notifikasi ke semua ibu.
+**Portal Kader** (peran `admin` / `petugas`, menu samping)
+- **Dashboard**: balita terdaftar, jumlah hadir, jadwal berikutnya, aktivitas terbaru.
+- **Kehadiran**: Belum Hadir → **Tandai Hadir** → **Input Pemeriksaan** → Sudah Diperiksa. Input pemeriksaan 3 langkah: pengukuran (dengan rentang wajar WHO dari `/standar-who`), vitamin/layanan + imunisasi, ringkasan dengan grafik KMS. Peringatan bila angka tampak tidak wajar.
+- **Rekap Bulanan**: pilih bulan/tahun; ringkasan terdata/hadir/diperiksa/tidak hadir/stunting; tabel pemeriksaan (BB, TB, status gizi, vaksinasi, vitamin); unduh PDF atau Excel (CSV); kirim pengingat ke ibu yang belum hadir.
+- **Jadwal**: tambah/edit jadwal, pratinjau pesan pengingat, kirim notifikasi ke semua ibu atau bagikan lewat WhatsApp.
 - **Data Ibu**: kelola data ibu dan buatkan akun masuk untuk ibu (password sementara).
 - Admin dapat membuat akun petugas dan menghapus jadwal.
 
-**Dashboard Ibu** (peran `ibu`)
-- Data anak dan penimbangan terakhir, status gizi beserta penjelasannya.
+**Beranda Ibu** (peran `ibu`)
+- Jadwal posyandu berikutnya, kartu tiap anak dengan pemeriksaan terakhir, halaman perkembangan anak (status gizi + penjelasan, grafik berat terhadap pita WHO).
 - Notifikasi dari petugas dan jadwal posyandu mendatang.
 - Akun dibuat petugas; saat pertama masuk ibu wajib mengganti password.
 
-**Umum**: Beranda untuk tamu, tampilan responsif (desktop, tablet, HP), palet warna kalem dan mudah dibaca.
+**Umum**: Beranda untuk tamu, tampilan responsif (desktop, tablet, HP). Desain mengikuti Figma kelompok (Primary `#2B924B`, Secondary `#F8386B`, Tertiary `#43A5B6`, Neutral `#FBF9F6`, font Nunito Sans).
 
 ## Teknologi
 - React 18, Vite 5 (proxy `/api` ke backend)
@@ -49,8 +50,8 @@ Perintah lain: `npm run build` · `npm run preview` (juga mem-proxy `/api`) · `
 
 ## Login & peran
 Peran (`peran` di token JWT) menentukan halaman:
-- `admin` / `petugas` → **Portal Petugas**: Kehadiran (catat hasil ukur + layanan), Rekap Bulanan (+PDF/Excel, pengingat), Buat Jadwal (+WhatsApp, notifikasi), Data Ibu (+buat akun ibu). Admin juga bisa membuat akun petugas dan menghapus jadwal.
-- `ibu` → **Dashboard Ibu**: anak + penimbangan terakhir, status gizi, notifikasi, jadwal mendatang.
+- `admin` / `petugas` → **Portal Kader** (`#/kader/...`): Dashboard, Kehadiran, Rekap Bulanan, Jadwal, Data Ibu. Admin juga bisa membuat akun petugas dan menghapus jadwal.
+- `ibu` → **Beranda Ibu** (`#/dashboard`): jadwal berikutnya, anak + pemeriksaan terakhir, grafik, notifikasi.
 - Tamu hanya melihat Beranda (jadwal butuh login karena API `/jadwal` dilindungi).
 
 Ibu tidak bisa mendaftar sendiri: petugas membuatkan akunnya di tab **Data Ibu → Buat akun** (username + password sementara). Saat pertama masuk, ibu diminta mengganti password.
@@ -83,11 +84,13 @@ src/
   App.jsx        router (hash) + penjaga peran
   api.js         klien API, token JWT di localStorage
   Beranda.jsx    halaman depan
-  Jadwal.jsx     daftar jadwal posyandu
-  Login.jsx      masuk + daftar akun ibu (NIK)
-  Dashboard.jsx  dashboard ibu
-  Kader.jsx      portal petugas
-  anthro.js      perkiraan status gizi di sisi klien
+  Login.jsx      masuk (username + password)
+  Password.jsx   ganti password (wajib untuk akun ibu baru)
+  Dashboard.jsx  beranda ibu + perkembangan anak
+  Kader.jsx      portal kader: menu samping, dashboard, rekap, jadwal, data ibu
+  Periksa.jsx    kehadiran + input pemeriksaan 3 langkah
+  Kms.jsx        grafik KMS (SVG) dari /standar-who/kurva
+  anthro.js      umur, z-score & peringatan memakai acuan WHO dari backend
   styles.css     gaya & responsif
 public/img/      logo dan ilustrasi
 tests/           tes UI (backend tiruan)
