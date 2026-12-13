@@ -209,7 +209,7 @@ export default function Kader({ route, pos, user, logout }) {
   return (<div className="portal">
     <aside className="side noprint">
       <a className="logo" href="#/"><img src="/img/logo.png" alt="" /><span>PosTumbuh<small>Portal Kader</small></span></a>
-      <nav aria-label="Menu portal kader">{NAV.map(([k, l]) => <a key={k} href={"#/kader/" + k} className={sub === k ? "on" : ""} aria-current={sub === k ? "page" : undefined}>{l}</a>)}</nav>
+      <nav aria-label="Menu portal kader"><a href="#/">Beranda</a>{NAV.map(([k, l]) => <a key={k} href={"#/kader/" + k} className={sub === k ? "on" : ""} aria-current={sub === k ? "page" : undefined}>{l}</a>)}</nav>
       <div className="who"><b>{user.nama || user.username}</b><span>{user.jabatan || user.peran}</span><a href="#/" onClick={(e) => { e.preventDefault(); logout(); }}>Keluar</a></div>
     </aside>
     <main className="main"><Page pos={pos} user={user} /></main>

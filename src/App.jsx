@@ -42,7 +42,7 @@ export default function App() {
     : (isKader || isDash) && !user ? "#/login"
     : isKader && isIbu(user) ? home(user)
     : isDash && !isIbu(user) ? home(user)
-    : r === "/login" && user ? home(user) : null;
+    : r === "/login" && user ? "#/" : null; // masuk -> Beranda dulu, lanjut lewat tombol/menu
   useEffect(() => { if (target && location.hash !== target) location.replace(target); }, [target]);
   // Akun baru dari petugas (wajib_ganti_password) harus ganti password sebelum membuka halaman terlindungi
   const pwDone = () => { const u = { ...user, wajib_ganti_password: false }; session.save(session.token(), u); setUser(u); };

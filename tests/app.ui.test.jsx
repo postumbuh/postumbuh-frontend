@@ -59,6 +59,8 @@ async function login(u, pw) {
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: pw } });
   fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
 }
+// Setelah masuk pengguna mendarat di Beranda; tombol hero membuka portal/beranda ibu
+const enter = async () => fireEvent.click(await screen.findByRole("link", { name: /^Buka (Dashboard Kader|Beranda Ibu)$/ }, T));
 async function catat(kg, force) {
   location.hash = "#/kader/catat";
   fireEvent.change(await screen.findByPlaceholderText("Ketik nama lengkap balita…", {}, T), { target: { value: "aisyah" } });
@@ -88,9 +90,12 @@ describe("PosTumbuh UI", () => {
     await find("Username atau kata sandi salah");
   });
 
-  it("admin masuk -> Portal Kader, token Bearer disimpan", async () => {
+  it("admin masuk -> Beranda dulu -> Portal Kader, token Bearer disimpan", async () => {
     render(<App />); await find(/Bersama Memantau/);
     await login("admin", "password123");
+    await find(/Anda masuk sebagai/);
+    expect(location.hash).toBe("#/");
+    await enter();
     await portal();
     expect(location.hash).toBe("#/kader/dashboard");
     expect(localStorage.getItem("postumbuh-token")).toBe("tok-admin");
@@ -100,7 +105,7 @@ describe("PosTumbuh UI", () => {
 
   it("petugas menandai hadir lalu input pemeriksaan 3 langkah; peringatan drastis; input ulang = koreksi (PUT)", async () => {
     render(<App />); await find(/Bersama Memantau/);
-    await login("admin", "password123"); await portal();
+    await login("admin", "password123"); await enter(); await portal();
     await catat("9.5");
     await find(/Tersimpan: Aisyah Putri/);
     expect(calls.find((c) => c.method === "POST" && c.p === "/kehadiran").body).toMatchObject({ id_anak: 1, id_jadwal: 1 });
@@ -114,7 +119,7 @@ describe("PosTumbuh UI", () => {
 
   it("petugas membuatkan akun ibu dari tab Data Ibu", async () => {
     render(<App />); await find(/Bersama Memantau/);
-    await login("admin", "password123"); await portal();
+    await login("admin", "password123"); await enter(); await portal();
     location.hash = "#/kader/ibu";
     fireEvent.click(await screen.findByRole("button", { name: "Buat akun" }, T));
     expect(screen.getByLabelText("Username ibu").value).toBe("ibu.sari");
@@ -130,6 +135,7 @@ describe("PosTumbuh UI", () => {
   it("akun ibu baru wajib ganti password sebelum melihat dashboard", async () => {
     render(<App />); await find(/Bersama Memantau/);
     await login("ibu.baru", "sementara");
+    await enter();
     fireEvent.change(await screen.findByLabelText("Password saat ini", {}, T), { target: { value: "salah" } });
     fireEvent.change(screen.getByLabelText("Password baru (min. 6 karakter)"), { target: { value: "baru123" } });
     fireEvent.change(screen.getByLabelText("Ulangi password baru"), { target: { value: "baru123" } });
@@ -145,6 +151,7 @@ describe("PosTumbuh UI", () => {
   it("ibu masuk -> Beranda Ibu dengan 2 anak yang bisa dipilih", async () => {
     render(<App />); await find(/Bersama Memantau/);
     await login("ibu.sari", "ibu12345");
+    await enter();
     await find("Halo, Bunda Sari!");
     expect(location.hash).toBe("#/dashboard");
     await find("Gizi baik");
@@ -158,7 +165,7 @@ describe("PosTumbuh UI", () => {
 
   it("ibu yang membuka halaman kader dialihkan ke Beranda Ibu", async () => {
     render(<App />); await find(/Bersama Memantau/);
-    await login("ibu.sari", "ibu12345"); await find("Halo, Bunda Sari!");
+    await login("ibu.sari", "ibu12345"); await enter(); await find("Halo, Bunda Sari!");
     location.hash = "#/kader/catat";
     await waitFor(() => expect(location.hash).toBe("#/dashboard"), T);
     expect(screen.queryByRole("heading", { name: "Kehadiran Posyandu" })).toBeNull();
@@ -166,7 +173,7 @@ describe("PosTumbuh UI", () => {
 
   it("keluar menghapus token; halaman terlindungi mengarah ke login", async () => {
     render(<App />); await find(/Bersama Memantau/);
-    await login("admin", "password123"); await portal();
+    await login("admin", "password123"); await enter(); await portal();
     fireEvent.click(screen.getByRole("link", { name: "Keluar" }));
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Masuk" }).length).toBeGreaterThan(0), T);
     expect(localStorage.getItem("postumbuh-token")).toBeNull();
