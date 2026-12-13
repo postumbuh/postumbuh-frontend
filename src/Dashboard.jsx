@@ -14,8 +14,12 @@ const layanan = (s) => (s || "").split(/\s*(?:,|&|\bdan\b)\s*/i).filter(Boolean)
 
 function Anak({ c, kids, onPick, onBack }) {
   const m = ageMonths(c.tanggal_lahir), mt = c.tanggal_timbang ? ageMonths(c.tanggal_lahir, c.tanggal_timbang) : m;
-  const [band] = useLoad(() => api.get(`/standar-who/kurva?indeks=BBU&jk=${c.jenis_kelamin}&dari=${Math.max(0, mt - 4)}&sampai=${Math.min(60, mt + 2)}`).then((d) => d.data).catch(() => null), [c.id_anak]);
+  const [riw] = useLoad(() => api.get(`/balita/${c.id_anak}/riwayat`).then((d) => d.data.penimbangan).catch(() => null), [c.id_anak]);
   const g = GIZI[c.status_gizi], kg = num(c.berat_badan);
+  // Semua titik riwayat; bila riwayat gagal dimuat, tetap tampilkan titik terakhir dari /ibu/saya
+  const pts = riw?.length ? riw.map((p) => ({ m: p.umur_bulan, kg: num(p.berat_badan) })) : [{ m: mt, kg }];
+  const m0 = Math.min(...pts.map((p) => p.m));
+  const [band] = useLoad(() => api.get(`/standar-who/kurva?indeks=BBU&jk=${c.jenis_kelamin}&dari=${Math.max(0, m0 - 2)}&sampai=${Math.min(60, mt + 2)}`).then((d) => d.data).catch(() => null), [c.id_anak, m0]);
   return (<>
     <div className="btns end"><button className="btn ghost sm" onClick={onBack}>Kembali ke Beranda Ibu</button></div>
     <div className="card">
@@ -33,8 +37,7 @@ function Anak({ c, kids, onPick, onBack }) {
       </div>
       <div className="card mt"><div className="sec"><div><h3>Grafik Berat Badan</h3><p className="small">Titik di area hijau menandakan berat badan anak tumbuh dengan sehat.</p></div>
         <span className="legend"><span className="tag green">Area sehat</span><span className="tag teal">Berat anak</span></span></div>
-        <Kms band={band} pts={[{ m: mt, kg }]} label={`Berat ${c.nama} ${fmt(kg)} kg pada usia ${mt} bulan`} />
-        <p className="small">Riwayat penimbangan lengkap tersedia di buku KIA atau dapat ditanyakan ke kader.</p>
+        <Kms band={band} pts={pts} label={`Berat ${c.nama} ${fmt(kg)} kg pada usia ${mt} bulan`} />
       </div>
     </>}
   </>);

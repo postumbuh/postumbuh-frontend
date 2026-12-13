@@ -255,8 +255,21 @@ section + section { margin-top: 48px; }
   .wrap { padding: 0 16px; }
   .main { padding: 20px 16px 48px; }
   h1 { font-size: 22px; }
-  .stats, .stats.five, .grid3, .cols2, .opts, .opts.three, .facts.two { grid-template-columns: 1fr; }
-  .steps button { font-size: 14px; padding: 12px 10px; }
+  .grid3, .cols2, .opts, .opts.three, .facts.two { grid-template-columns: 1fr; }
+  /* Angka ringkasan tetap 2 kolom agar tidak sepanjang layar */
+  .stats, .stats.five { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { padding: 12px 14px; }
+  .stat b { font-size: 22px; }
+  /* Header tidak menempel: layar HP pendek */
+  .top { position: static; }
+  .top .wrap { min-height: 56px; padding-top: 8px; padding-bottom: 8px; gap: 8px; }
+  .top nav { gap: 14px; flex-wrap: wrap; }
+  /* Tombol aksi utama selebar layar, mudah ditekan jempol */
+  .btns > .btn:not(.sm) { flex: 1 1 100%; }
+  .row { flex-direction: column; gap: 2px; }
+  .row > span:first-child { flex: none; }
+  .kms { font-size: 13px; }
+  .steps button { font-size: 13px; padding: 10px 8px; text-align: center; }
   .step-body, .card { padding: 18px; }
   .who span { display: none; }
   .tbl { background: transparent; border: 0; }
