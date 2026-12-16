@@ -1,28 +1,6 @@
 node_modules
 dist
 .env
-_legacy
-.claude
-CLAUDE.md
-.impeccable
-# sisa backend lama buatan sendiri (tidak dipakai; backend = postumbuh-backend)
 server
 db
-scripts
-docker-compose.yml
-src/data
-tests/api.test.js
-tests/helpers.js
-tests/ui.global.js
-deploy.md
-# env lokal lain (contoh tetap ikut)
-.env.*
-!.env.example
-# log, hasil tes, editor, file sistem
-*.log
-npm-debug.log*
-coverage
-.vscode
-.idea
-Thumbs.db
-.DS_Store
+tests
