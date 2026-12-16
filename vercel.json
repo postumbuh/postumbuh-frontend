@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://postumbuh-backend.vercel.app/api/:path*" }
+  ]
+}
