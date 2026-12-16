@@ -3,6 +3,7 @@ import { api, GIZI } from "./api.js";
 import { today } from "./anthro.js";
 import { useLoad, upcoming, short, long, wa, fmt, BULAN } from "./util.js";
 import { Catat, JadwalSelect, loadJadwal, pickDefault, Gizi, Head, Note } from "./Periksa.jsx";
+import DaftarAnak from "./DaftarAnak.jsx";
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
@@ -202,10 +203,10 @@ function Petugas() {
     <div className="btns"><button className="btn" disabled={!f.username || !f.password || !f.nama_petugas} onClick={add}>Buat akun petugas</button></div></div>);
 }
 
-const NAV = [["dashboard", "Dashboard"], ["catat", "Kehadiran"], ["rekap", "Rekap Bulanan"], ["jadwal", "Jadwal"], ["ibu", "Data Ibu"]];
+const NAV = [["dashboard", "Dashboard"], ["catat", "Kehadiran"], ["anak", "Daftar Anak"], ["rekap", "Rekap Bulanan"], ["jadwal", "Jadwal"], ["ibu", "Data Ibu"]];
 export default function Kader({ route, pos, user, logout }) {
   const sub = route.split("/")[2] || "dashboard";
-  const Page = { catat: Catat, rekap: Rekap, jadwal: Kelola, ibu: DataIbu }[sub] || Ringkas;
+  const Page = { catat: Catat, anak: DaftarAnak, rekap: Rekap, jadwal: Kelola, ibu: DataIbu }[sub] || Ringkas;
   return (<div className="portal">
     <aside className="side noprint">
       <a className="logo" href="#/"><img src="/img/logo.png" alt="" /><span>PosTumbuh<small>Portal Kader</small></span></a>
