@@ -4,6 +4,7 @@ import { today } from "./anthro.js";
 import { useLoad, upcoming, short, long, wa, fmt, BULAN } from "./util.js";
 import { Catat, JadwalSelect, loadJadwal, pickDefault, Gizi, Head, Note } from "./Periksa.jsx";
 import DaftarAnak from "./DaftarAnak.jsx";
+import { unduhFormat7 } from "./format7.js";
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
@@ -48,6 +49,14 @@ function Rekap({ pos }) {
   const s = data?.sum, ql = q.trim().toLowerCase();
   const rows = (data?.rows || []).filter((r) => !ql || r.nama.toLowerCase().includes(ql));
   const remind = () => api.post(`/notifikasi/pengingat/${j.id}`).then((d) => setSent({ ok: `Pengingat dikirim ke ${d.jumlah_penerima} ibu.` })).catch((e) => setSent({ err: e.message }));
+  const downloadFormat7 = async () => {
+  try {
+    await unduhFormat7(Number(y));
+    setSent({ ok: `Format 7 tahun ${y} berhasil diunduh.` });
+  } catch (e) {
+    setSent({ err: e.message || "Gagal mengunduh Format 7." });
+  }
+};
   const csv = () => {
     const h = ["No", "Nama Anak", "Ibu", "Tanggal", "BB (kg)", "TB (cm)", "Status gizi", "Vaksinasi", "Vitamin & layanan"];
     const b = rows.map((r, i) => [i + 1, r.nama, r.nama_ibu, r.diperiksa ? j.date : "", r.berat_badan ?? "", r.tinggi_badan ?? "", GIZI[r.status_gizi]?.label ?? "", r.vaks, r.lay]);
@@ -83,6 +92,9 @@ function Rekap({ pos }) {
     <div className="btns end noprint mt">
       {s?.balita_tidak_hadir > 0 && <button className="btn ghost" onClick={remind}>Kirim pengingat ke ibu yang belum hadir</button>}
       <button className="btn out" onClick={csv} disabled={!rows.length}>Download Excel (.csv)</button>
+      <button className="btn" onClick={downloadFormat7} disabled={!jl}>
+  Unduh Format 7 (.xlsx)
+</button>
       <button className="btn out" onClick={() => window.print()} disabled={!rows.length}>Download PDF</button>
     </div>
   </>);
@@ -203,14 +215,37 @@ function Petugas() {
     <div className="btns"><button className="btn" disabled={!f.username || !f.password || !f.nama_petugas} onClick={add}>Buat akun petugas</button></div></div>);
 }
 
-const NAV = [["dashboard", "Dashboard"], ["catat", "Kehadiran"], ["anak", "Daftar Anak"], ["rekap", "Rekap Bulanan"], ["jadwal", "Jadwal"], ["ibu", "Data Ibu"]];
+
+const NAV = [
+  ["dashboard", "Dashboard", "▦"],
+  ["catat", "Kehadiran", "◷"],
+  ["anak", "Daftar Anak", "♧"],
+  ["rekap", "Rekap Bulanan", "▤"],
+  ["jadwal", "Jadwal", "▣"],
+  ["ibu", "Data Ibu", "♙"]
+];
+
 export default function Kader({ route, pos, user, logout }) {
   const sub = route.split("/")[2] || "dashboard";
   const Page = { catat: Catat, anak: DaftarAnak, rekap: Rekap, jadwal: Kelola, ibu: DataIbu }[sub] || Ringkas;
   return (<div className="portal">
     <aside className="side noprint">
       <a className="logo" href="#/"><img src="/img/logo.png" alt="" /><span>PosTumbuh<small>Portal Kader</small></span></a>
-      <nav aria-label="Menu portal kader"><a href="#/">Beranda</a>{NAV.map(([k, l]) => <a key={k} href={"#/kader/" + k} className={sub === k ? "on" : ""} aria-current={sub === k ? "page" : undefined}>{l}</a>)}</nav>
+      
+<nav aria-label="Menu portal kader">
+  <a href="#/">Beranda</a>
+  {NAV.map(([k, l, icon]) => (
+    <a
+      key={k}
+      href={"#/kader/" + k}
+      className={sub === k ? "on" : ""}
+      aria-current={sub === k ? "page" : undefined}
+    >
+      <span className="nav-icon">{icon}</span>
+      {l}
+    </a>
+  ))}
+</nav>
       <div className="who"><b>{user.nama || user.username}</b><span>{user.jabatan || user.peran}</span><a href="#/" onClick={(e) => { e.preventDefault(); logout(); }}>Keluar</a></div>
     </aside>
     <main className="main"><Page pos={pos} user={user} /></main>
